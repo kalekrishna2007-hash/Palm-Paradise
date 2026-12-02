@@ -222,6 +222,13 @@ async function migrate(c: Client) {
       OLD_PALM_BALLROOM_DESCRIPTION,
     ],
   });
+  // 3) The store description written by the first seed still mentioned two
+  //    halls. Swapped only while the row still holds that exact stock copy, so
+  //    a description saved in Admin → Store Settings always survives.
+  await c.execute({
+    sql: `UPDATE hotel SET description = ? WHERE id = 1 AND description = ?`,
+    args: [SITE.description, OLD_STORE_DESCRIPTION],
+  });
 }
 
 /**
@@ -238,6 +245,11 @@ export const BANQUET_DESCRIPTION_PLACEHOLDER =
  *  description saved through the admin is never overwritten. */
 const OLD_PALM_BALLROOM_DESCRIPTION =
   "The Palm Ballroom is our grand indoor celebration space - a light-filled, air-conditioned hall where weddings, receptions and corporate gatherings unfold with elegance.";
+
+/** The stock store description from the first seed, which described two
+ *  banquet halls. Used only to recognise (and replace) that exact text. */
+const OLD_STORE_DESCRIPTION =
+  "Palm Paradise is a hotel and banquet venue offering elegant spaces for weddings, receptions and private celebrations — with two banquet halls designed for unforgettable occasions.";
 
 async function seed(c: Client) {
   const counts = (await c.execute(
