@@ -6,8 +6,10 @@ import { SITE } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
 export default async function AdminCalendarPage() {
-  const banquets = await listActiveBanquets();
-  const bookings = await listBookingRequests({ limit: 500 });
+  const [banquets, bookings] = await Promise.all([
+    listActiveBanquets(),
+    listBookingRequests({ limit: 500 }),
+  ]);
 
   return (
     <div className="space-y-8">

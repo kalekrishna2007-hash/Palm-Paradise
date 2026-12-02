@@ -5,8 +5,10 @@ import RequestsManager from "@/components/admin/RequestsManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminRequestsPage() {
-  const banquets = await listActiveBanquets();
-  const initialBookings = await listBookingRequests({ limit: 500 });
+  const [banquets, initialBookings] = await Promise.all([
+    listActiveBanquets(),
+    listBookingRequests({ limit: 500 }),
+  ]);
 
   return (
     <div className="space-y-8">

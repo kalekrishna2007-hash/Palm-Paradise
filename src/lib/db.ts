@@ -13,6 +13,7 @@
  */
 
 import { cache } from "react";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { createClient, type Client, type InValue } from "@libsql/client";
 import { SITE } from "./site";
 import { IMAGES } from "./images";
@@ -55,11 +56,40 @@ async function initClient(): Promise<Client> {
 
   const client = createClient({ url, authToken: token });
 
-  // Apply schema + seed on first use. The first statement below both proves
-  // connectivity and validates the token, so no separate warm-up round trip.
+  // Every cold serverless instance pays for whatever runs here before the
+  // first page can render. Checking a recorded schema version costs a single
+  // round trip, while migrate + seed cost about eight (each ALTER and backfill
+  // is its own round trip to Turso) — that was ~1.5s on every cold start.
+  if (await schemaIsCurrent(client)) return client;
+
   await migrate(client);
   await seed(client);
+  // Recorded only after both succeed, so a failure half way through is retried
+  // on the next instance instead of being skipped forever.
+  await client.execute({
+    sql: `INSERT INTO schema_meta (id, version) VALUES (1, ?)
+          ON CONFLICT(id) DO UPDATE SET version = excluded.version`,
+    args: [SCHEMA_VERSION],
+  });
   return client;
+}
+
+/**
+ * Bump this whenever a migration or backfill below changes, so databases that
+ * were already migrated run it once more. Keeping it ahead of a change is what
+ * makes skipping migrate safe.
+ */
+const SCHEMA_VERSION = 2;
+
+async function schemaIsCurrent(c: Client): Promise<boolean> {
+  try {
+    const result = await c.execute("SELECT version FROM schema_meta WHERE id = 1");
+    const row = result.rows[0] as unknown as { version?: number } | undefined;
+    return row?.version === SCHEMA_VERSION;
+  } catch {
+    // No schema_meta table yet — this database predates the shortcut.
+    return false;
+  }
 }
 
 async function migrate(c: Client) {
@@ -151,6 +181,13 @@ async function migrate(c: Client) {
     );
 
     CREATE INDEX IF NOT EXISTS idx_rate_limit_window ON rate_limit(window_start);
+
+    -- Records the schema version that has been applied, so a cold start can
+    -- skip the migration round trips on every instance after the first.
+    CREATE TABLE IF NOT EXISTS schema_meta (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      version INTEGER NOT NULL
+    );
   `;
 
   // The schema goes over the wire as a single script — one network round trip
@@ -984,9 +1021,22 @@ async function loadStoreSettings(): Promise<StoreSettings> {
   }
 }
 
-/** Memoised per request, so a layout, a page and the footer in one render
- *  share a single database round trip. */
-export const getStoreSettings = cache(loadStoreSettings);
+/** Cache tag cleared whenever Store Settings are saved. */
+const STORE_SETTINGS_TAG = "store-settings";
+
+/**
+ * The store details change rarely but are read by every admin page (the shell
+ * needs the name) and by every public page. `unstable_cache` keeps them out of
+ * the per-render database round trips across requests, and the tag is cleared
+ * on save so an edit still appears immediately. React's `cache` on top of it
+ * dedupes the read inside a single render.
+ */
+export const getStoreSettings = cache(
+  unstable_cache(loadStoreSettings, ["store-settings"], {
+    tags: [STORE_SETTINGS_TAG],
+    revalidate: 300,
+  })
+);
 
 export async function updateStoreSettings(next: StoreSettings): Promise<StoreSettings> {
   const c = await getClient();
@@ -1017,6 +1067,7 @@ export async function updateStoreSettings(next: StoreSettings): Promise<StoreSet
       JSON.stringify(next.social),
     ],
   });
+  revalidateTag(STORE_SETTINGS_TAG);
   return next;
 }
 

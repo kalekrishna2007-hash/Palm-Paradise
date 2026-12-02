@@ -5,9 +5,13 @@ import StatusBadge from "@/components/admin/StatusBadge";
 import { formatDateShort, formatDateTime } from "@/lib/format";
 
 export default async function AdminDashboardPage() {
-  const stats = await dashboardStats();
-  const recent = await listBookingRequests({ limit: 6 });
-  const upcoming = await upcomingConfirmed(8);
+  // Each of these is its own round trip to Turso; run them together so the
+  // dashboard waits for the slowest instead of all three in turn.
+  const [stats, recent, upcoming] = await Promise.all([
+    dashboardStats(),
+    listBookingRequests({ limit: 6 }),
+    upcomingConfirmed(8),
+  ]);
 
   const cards: {
     label: string;
