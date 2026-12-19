@@ -7,6 +7,7 @@ import {
 import { SITE, HOME_GALLERY } from "@/lib/site";
 import { withStoreName } from "@/lib/store-name";
 import { IMAGES } from "@/lib/images";
+import { buildLocalBusinessJsonLd } from "@/lib/seo";
 import { getStoreSettings, listActiveBanquets } from "@/lib/db";
 import Button from "@/components/Button";
 import SectionHeading from "@/components/SectionHeading";
@@ -19,7 +20,10 @@ import ReviewsSection from "@/components/ReviewsSection";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getStoreSettings();
-  return { description: settings.description };
+  return {
+    description: settings.description,
+    alternates: { canonical: "/" },
+  };
 }
 
 const HIGHLIGHT_ICONS = [
@@ -32,25 +36,18 @@ export default async function HomePage() {
   const nameParts = settings.name.trim().split(/\s+/);
   const heroName: [string, string] = [nameParts[0], nameParts.slice(1).join(" ")];
   // Business details come from Admin → Store Settings, so the structured data
-  // always matches what the owner last saved.
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Hotel",
-    name: settings.name,
-    description: settings.description,
-    address: { "@type": "PostalAddress", streetAddress: settings.address },
-    telephone: settings.phone,
-    email: settings.email,
-    url:
-      process.env.NEXT_PUBLIC_SITE_URL || "https://palmandparadise.example.com",
-  };
+  // always matches what the owner last saved. Hotel and Restaurant are both
+  // described for local search.
+  const structuredData = buildLocalBusinessJsonLd(settings);
   const occasions = SITE.occasions;
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
       />
 
       {/* ============ HERO ============ */}
@@ -79,9 +76,9 @@ export default async function HomePage() {
             {settings.tagline}
           </p>
           <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-ivory/75 animate-fade-up sm:text-base" style={{ animationDelay: "380ms" }}>
-            A hotel and event venue with an elegant banquet hall — where weddings,
+            A hotel and event venue in Kopargaon with an elegant banquet hall — where weddings,
             receptions and celebrations are hosted with warmth and refined attention to detail,
-            alongside a pure-vegetarian kitchen that cooks without ajinomoto or artificial colours.
+            alongside a pure-vegetarian restaurant that cooks without ajinomoto or artificial colours.
           </p>
           <div className="mt-10 flex flex-col items-center gap-4 animate-fade-up sm:flex-row" style={{ animationDelay: "520ms" }}>
             <Button href="/banquets" variant="primary" size="lg" withArrow className="bg-ivory !text-palm-deep hover:bg-gold-soft">

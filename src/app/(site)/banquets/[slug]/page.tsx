@@ -20,13 +20,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!banquet) return {};
   const settings = await getStoreSettings();
   return {
-    title: banquet.name,
+    title: `${banquet.name} — Banquet Hall in Kopargaon`,
     // A hall still awaiting its final copy must not put the internal
     // placeholder note into a search snippet.
     description:
       banquet.description === BANQUET_DESCRIPTION_PLACEHOLDER
         ? `${banquet.name} at ${settings.name} — an elegant banquet hall for weddings, receptions and corporate events in Kopargaon.`
         : banquet.description.slice(0, 160),
+    alternates: { canonical: `/banquets/${banquet.slug}` },
   };
 }
 

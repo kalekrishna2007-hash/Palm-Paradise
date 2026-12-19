@@ -9,8 +9,8 @@ import BookingForm from "@/components/BookingForm";
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getStoreSettings();
   return {
-    title: "Book a Banquet",
-    description: `Check banquet availability and send your booking enquiry to ${settings.name}. Select your hall, date and guest count — our team confirms within a short time.`,
+    title: "Book a Banquet Hall in Kopargaon",
+    description: `Check banquet availability and send your booking enquiry to ${settings.name} in Kopargaon. Select your hall, date and guest count — our team confirms within a short time.`,
   };
 }
 

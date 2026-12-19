@@ -10,8 +10,9 @@ import Button from "@/components/Button";
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getStoreSettings();
   return {
-    title: "Contact",
-    description: `Contact ${settings.name} — call, write or visit to plan your stay, wedding or event. We reply to every enquiry.`,
+    title: "Contact Us — Hotel & Restaurant in Kopargaon",
+    description: `Contact ${settings.name} in Kopargaon — call, write or visit to plan a meal, a stay, a wedding or an event. We reply to every enquiry.`,
+    alternates: { canonical: "/contact" },
   };
 }
 

@@ -10,8 +10,8 @@ import CtaBand from "@/components/CtaBand";
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getStoreSettings();
   return {
-    title: "Gallery",
-    description: `A photographic tour of ${settings.name} — hotel rooms, banquet halls, dining, events and ambience.`,
+    title: "Gallery — Hotel, Restaurant & Banquet Hall in Kopargaon",
+    description: `A photographic tour of ${settings.name} in Kopargaon — hotel rooms, the banquet hall, dining, events and ambience.`,
   };
 }
 

@@ -13,8 +13,8 @@ import CtaBand from "@/components/CtaBand";
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getStoreSettings();
   return {
-    title: "About",
-    description: `The story of ${settings.name} — a hotel, banquet venue and pure-vegetarian restaurant built around warm hospitality, hygienic food free of ajinomoto and artificial colours, and beautiful celebrations.`,
+    title: "About Us — Hotel & Pure Veg Restaurant in Kopargaon",
+    description: `The story of ${settings.name} — a hotel, banquet venue and pure-vegetarian restaurant in Kopargaon, built around warm hospitality, hygienic food free of ajinomoto and artificial colours, and beautiful celebrations.`,
   };
 }
 
